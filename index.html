@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Monitor Termocupla K</title>
+    <style>
+        body { font-family: sans-serif; text-align: center; background: #f4f4f4; padding: 50px; }
+        .card { background: white; padding: 20px; border-radius: 15px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); display: inline-block; }
+        #temp { font-size: 4rem; color: #e67e22; font-weight: bold; }
+        button { padding: 10px 20px; font-size: 1rem; cursor: pointer; background: #27ae60; color: white; border: none; border-radius: 5px; }
+        button:hover { background: #2ecc71; }
+    </style>
+</head>
+<body>
+
+    <div class="card">
+        <h1>Temperatura Termocupla K</h1>
+        <p id="temp">-- °C</p>
+        <button id="btnConectar">Conectar Arduino</button>
+    </div>
+
+    <script>
+        const btnConectar = document.getElementById('btnConectar');
+        const tempDisplay = document.getElementById('temp');
+
+        btnConectar.addEventListener('click', async () => {
+            try {
+                // Solicitar acceso al puerto serial
+                const port = await navigator.serial.requestPort();
+                await port.open({ baudRate: 9600 });
+
+                btnConectar.textContent = "Conectado";
+                btnConectar.style.background = "#95a5a6";
+
+                const decoder = new TextDecoderStream();
+                const inputDone = port.readable.pipeTo(decoder.writable);
+                const reader = decoder.readable.getReader();
+
+                let buffer = "";
+
+                while (true) {
+                    const { value, done } = await reader.read();
+                    if (done) break;
+                    
+                    buffer += value;
+                    if (buffer.includes("\n")) {
+                        tempDisplay.textContent = buffer.trim() + " °C";
+                        buffer = "";
+                    }
+                }
+            } catch (error) {
+                console.error("Error:", error);
+                alert("Error al conectar. Asegúrate de usar Chrome o Edge.");
+            }
+        });
+    </script>
+</body>
+</html>
